@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111214">
+<title>Solar Power Flow</title>
+<link rel="stylesheet" href="power-flow.css">
+</head>
+<body data-view="home">
+<header class="topbar">
+  <div class="brand">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+    My Solar
+  </div>
+  <span class="status" id="status"></span>
+  <span class="clock" id="clock"></span>
+</header>
+
+<main class="layout">
+
+  <section class="app" aria-label="Power flow">
+    <div class="card flow-card">
+      <svg id="flow" viewBox="0 0 560 556" role="img" aria-label="Power flow between solar, Meralco grid, battery, house load and inverter">
+        <defs>
+          <radialGradient id="nodeFill" cx="50%" cy="35%" r="70%">
+            <stop offset="0" stop-color="#2b2c31"/>
+            <stop offset="1" stop-color="#17181b"/>
+          </radialGradient>
+          <linearGradient id="invGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#ffd21f"/>
+            <stop offset="1" stop-color="#ff7a1a"/>
+          </linearGradient>
+        </defs>
+
+        <g class="link pv" id="lPv"><path class="base" d="M168,100 H222 Q252,100 252,130 V212"/></g>
+        <g class="link grid" id="lGrid"><path class="base" d="M392,100 H338 Q308,100 308,130 V212"/></g>
+        <g class="link bat" id="lBat"><path class="base" d="M168,420 H222 Q252,420 252,390 V313"/></g>
+        <g class="link load" id="lLoad"><path class="base" d="M392,420 H338 Q308,420 308,390 V313"/></g>
+
+        <g class="node pv" id="nPv" transform="translate(96,100)">
+          <circle class="track" r="72"/>
+          <circle class="arc" r="72" pathLength="100" transform="rotate(-90)"/>
+          <g class="ico" transform="translate(0,-34) scale(1.05)">
+            <circle cx="-9" cy="-9" r="6"/>
+            <path d="M-9,-21v3 M-21,-9h3 M-17.5,-17.5l2,2 M-0.5,-17.5l-2,2 M-17.5,-0.5l2,-2"/>
+            <path class="solid" d="M-4,-1 H22 L16,17 H-10 Z"/>
+            <path d="M4.7,-1 L-1.3,17 M13.3,-1 L7.3,17 M-7,8 H19"/>
+          </g>
+          <text class="val" y="16" id="vPv"></text>
+          <text class="unit-t" y="40">kW</text>
+          <text class="lbl" y="102">PV / Solar</text>
+        </g>
+
+        <g class="node grid" id="nGrid" transform="translate(464,100)">
+          <circle class="track" r="72"/>
+          <circle class="arc" r="72" pathLength="100" transform="rotate(-90)"/>
+          <g class="ico" transform="translate(0,-34) scale(1.05)">
+            <path d="M-3,-21 H3 L13,19 M-3,-21 L-13,19"/>
+            <path d="M-18,-13 H18 M-13,-5 H13 M-9,3 H9"/>
+            <path d="M-18,-13 v4 M18,-13 v4 M-13,-5 v4 M13,-5 v4"/>
+            <path d="M-5,-13 L9,3 M5,-13 L-9,3 M-9,3 L13,19 M9,3 L-13,19"/>
+          </g>
+          <text class="val" y="16" id="vGrid"></text>
+          <text class="unit-t" y="40">kW</text>
+          <text class="lbl" y="102">Grid / Meralco</text>
+          <text class="sub" y="126"></text>
+        </g>
+
+        <g class="node bat" id="nBat" transform="translate(96,420)">
+          <circle class="track" r="72"/>
+          <circle class="arc" r="72" pathLength="100" transform="rotate(-90)"/>
+          <g transform="translate(-4,-38)">
+            <rect class="bat-shell" x="-24" y="-13" width="44" height="26" rx="3.5"/>
+            <rect class="bat-nub" x="21" y="-5" width="3.5" height="10" rx="1"/>
+            <rect class="bat-fill" id="batFill" x="-21" y="-10" width="0" height="20" rx="1.5"/>
+            <text class="bat-pct" id="batPct" x="-2" y="1"></text>
+            <path class="bat-bolt" id="batBolt" d="M34,-11 L27,1 H32 L29,11 L37,-2 H32 Z"/>
+          </g>
+          <text class="val" y="16" id="vBat"></text>
+          <text class="unit-t" y="40">kW</text>
+          <text class="lbl" y="102">Battery</text>
+          <text class="sub" y="126"></text>
+        </g>
+
+        <g class="node load" id="nLoad" transform="translate(464,420)">
+          <circle class="track" r="72"/>
+          <circle class="arc" r="72" pathLength="100" transform="rotate(-90)"/>
+          <g class="ico" transform="translate(0,-34) scale(1.05)">
+            <path d="M-19,-1 L0,-19 L19,-1 M-13,-6 V18 H13 V-6"/>
+            <path d="M2,-6 L-6,6 H0 L-3,14 L6,2 H0 Z"/>
+          </g>
+          <text class="val" y="16" id="vLoad"></text>
+          <text class="unit-t" y="40">kW</text>
+          <text class="lbl" y="102">House Load</text>
+        </g>
+
+        <g class="node inv" id="nInv" transform="translate(280,262)">
+          <circle class="halo" r="58"/>
+          <circle class="ring" r="58"/>
+          <g class="ico" transform="scale(1.2)">
+            <rect x="-16" y="-25" width="32" height="46" rx="5"/>
+            <path d="M3,-18 L-6,-4 H1 L-3,7 L7,-8 H0 Z"/>
+            <path d="M-9,13 H9"/>
+          </g>
+        </g>
+      </svg>
+    </div>
+
+    <div class="stats">
+      <div class="card stat"><span class="stat-lbl" id="sLastLbl"></span><span class="num" id="sLast"></span></div>
+      <div class="card stat"><span class="stat-lbl" id="sTargetLbl"></span><span class="num" id="sTarget"></span></div>
+      <div class="card stat"><span class="stat-lbl">Usable now</span><span class="num" id="sUsable"></span></div>
+    </div>
+
+    <div class="card overview">
+      <div class="gauge">
+        <svg id="gauge" viewBox="0 0 200 200" aria-hidden="true"></svg>
+        <div class="gauge-pct" id="gPct"></div>
+      </div>
+      <dl class="overview-side">
+        <dt>Power</dt><dd class="num accent" id="gPower"></dd>
+        <dt>Capacity</dt><dd class="num" id="gCap"></dd>
+      </dl>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <div class="seg tabs" data-seg="tab" role="group" aria-label="Panel">
+      <button type="button" data-v="readings">Readings</button>
+      <button type="button" data-v="appliances">Appliances <span class="badge" data-badge></span></button>
+    </div>
+
+    <div class="pane" data-tab="readings">
+    <div class="card inputs">
+      <h2>Your readings</h2>
+      <p class="hint">Copy the live numbers from the Solis app.</p>
+
+      <div class="field" style="--c: var(--pv)">
+        <span class="dot"></span>
+        <label for="in-pv">PV / Solar</label>
+        <span class="box"><input id="in-pv" type="number" data-k="pv" min="0" step="0.01" inputmode="decimal"><span class="unit">kW</span></span>
+        <input id="rg-pv" type="range" data-k="pv" min="0" max="6.2" step="0.01" aria-label="PV / Solar">
+      </div>
+
+      <div class="field" style="--c: var(--load)">
+        <span class="dot"></span>
+        <label for="in-load">House Load</label>
+        <span class="box"><input id="in-load" type="number" data-k="load" min="0" step="0.01" inputmode="decimal"><span class="unit">kW</span></span>
+        <input id="rg-load" type="range" data-k="load" min="0" max="8" step="0.01" aria-label="House Load">
+        <div class="seg" data-seg="loadMode" role="group" aria-label="House load source">
+          <button type="button" data-v="manual">Manual</button>
+          <button type="button" data-v="calc">From appliances</button>
+        </div>
+        <p class="field-hint" id="loadHint"></p>
+      </div>
+
+      <div class="field" style="--c: var(--bat)">
+        <span class="dot"></span>
+        <label for="in-soc">Battery level</label>
+        <span class="box"><input id="in-soc" type="number" data-k="soc" min="0" max="100" step="1" inputmode="decimal"><span class="unit">%</span></span>
+        <input type="range" data-k="soc" min="0" max="100" step="1" aria-label="Battery level">
+      </div>
+
+      <div class="field" style="--c: var(--grid)">
+        <span class="dot"></span>
+        <label for="in-grid">Grid / Meralco</label>
+        <span class="box"><input id="in-grid" type="number" data-k="grid" min="0" step="0.01" inputmode="decimal"><span class="unit">kW</span></span>
+        <div class="seg" data-seg="gridDir" role="group" aria-label="Grid direction">
+          <button type="button" data-v="import">Import</button>
+          <button type="button" data-v="export">Export</button>
+        </div>
+      </div>
+
+      <div class="field" style="--c: var(--bat)">
+        <span class="dot"></span>
+        <label for="in-bat">Battery power</label>
+        <span class="box"><input id="in-bat" type="number" data-k="bat" min="0" step="0.01" inputmode="decimal"><span class="unit">kW</span></span>
+        <div class="seg" data-seg="batMode" role="group" aria-label="Battery power source">
+          <button type="button" data-v="auto">Auto</button>
+          <button type="button" data-v="charge">Charging</button>
+          <button type="button" data-v="discharge">Discharging</button>
+        </div>
+        <p class="field-hint" id="batHint"></p>
+      </div>
+
+      <details class="settings">
+        <summary>System settings</summary>
+        <div class="set-grid">
+          <label for="in-cap">Battery capacity</label>
+          <span class="box"><input id="in-cap" type="number" data-k="capKwh" min="0.1" step="0.1" inputmode="decimal"><span class="unit">kWh</span></span>
+          <label for="in-res">Low battery (reserve)</label>
+          <span class="box"><input id="in-res" type="number" data-k="reserve" min="0" max="99" step="1" inputmode="decimal"><span class="unit">%</span></span>
+          <p class="set-note">80% depth of discharge = 20% reserve. Below it the inverter pulls from the grid.</p>
+          <label for="in-kwp">PV capacity</label>
+          <span class="box"><input id="in-kwp" type="number" data-k="kwp" min="0.1" step="0.01" inputmode="decimal"><span class="unit">kWp</span></span>
+        </div>
+      </details>
+    </div>
+
+    <div class="card forecast">
+      <h2>Battery forecast</h2>
+      <p class="hint">Counted from your last reading, assuming it stays the same.</p>
+
+      <div class="fc">
+        <div class="fc-head">
+          <label for="in-target">Time to reach</label>
+          <span class="box"><input id="in-target" type="number" data-k="target" min="0" max="100" step="1" inputmode="decimal"><span class="unit">%</span></span>
+        </div>
+        <div class="fc-big"><span class="num" id="fT"></span><span class="fc-eta" id="fTEta"></span></div>
+        <p class="fc-sub" id="fTSub"></p>
+      </div>
+
+      <div class="fc">
+        <div class="fc-head"><span>How long the battery lasts (until <span id="fResLbl"></span>)</span></div>
+        <div class="fc-big"><span class="num" id="fL"></span><span class="fc-eta" id="fLEta"></span></div>
+        <p class="fc-sub" id="fLSub"></p>
+        <p class="fc-alt" id="fLAlt"></p>
+      </div>
+    </div>
+    </div>
+
+    <div class="pane" data-tab="appliances">
+    <div class="card loadcalc">
+      <div class="lc-bar">
+        <h2>Appliances</h2>
+        <p class="hint">Tap + for what's on. Set how many hours each one runs (blank = stays on) and the aircon setpoint. Watts are typical values, edit them to match your units.</p>
+        <div class="lc-total"><span class="num" id="lcTotal"></span><span class="lc-count" id="lcCount"></span></div>
+        <p class="lc-last" id="lcPlan"></p>
+        <p class="lc-last" id="lcLast"></p>
+        <div class="seg" data-seg="loadMode" role="group" aria-label="House load source">
+          <button type="button" data-v="manual">Manual load</button>
+          <button type="button" data-v="calc">Use as house load</button>
+        </div>
+      </div>
+      <div id="lcList"></div>
+      <button type="button" class="link-btn" id="lcReset">Reset to typical watts</button>
+    </div>
+    </div>
+  </aside>
+
+</main>
+
+<nav class="bottom-nav" id="nav" aria-label="Sections">
+  <button type="button" data-nav="home">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>Flow
+  </button>
+  <button type="button" data-nav="readings">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="15" cy="7" r="2.2"/><circle cx="8" cy="12" r="2.2"/><circle cx="13" cy="17" r="2.2"/></svg>Readings
+  </button>
+  <button type="button" data-nav="appliances">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2v5M15 2v5M6 7h12v4a6 6 0 0 1-12 0zM12 17v5"/></svg>Appliances<span class="badge" data-badge></span>
+  </button>
+</nav>
+
+<script src="power-flow.js"></script>
+</body>
+</html>
